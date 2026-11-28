@@ -57,6 +57,8 @@ Run case 5 unsteady with three time steps:
 ./t2foam.py 5 --sims coarse_dt1,coarse_dt0.5,coarse_dt0.25
 ```
 
+The simulation `coarse_dt1` was already run in Step 3, so the script asks if it may overwrite it. Answer `y` and press Enter.
+
 The results are shown in *7 Time step study* of the case page. Run it with the central scheme, which needs a small time step (Δt = 0.05 s works for all cases on the coarse mesh):
 
 ```
