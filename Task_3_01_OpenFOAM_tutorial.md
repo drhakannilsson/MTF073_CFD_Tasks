@@ -467,7 +467,7 @@ Run the case. The first time, it takes some additional time, since the code in `
 ```
 Check the convergence:
 ```sh
-grep courseResiduals log.simpleFoam
+grep "courseResiduals:" log.simpleFoam
 ```
 The first line gives the normalization factors, `F_uv = 0.2556` and `F_c = 0.2`. F_c is the inflow, 0.2 m²/s, since the only fluxes before the first iteration are those through the inlet. All residuals should go below 0.001 after 240 iterations, and the last time directory is then written. The continuity residual converges slowest. To run the case again, first remove all results with `./Allclean`.
 
