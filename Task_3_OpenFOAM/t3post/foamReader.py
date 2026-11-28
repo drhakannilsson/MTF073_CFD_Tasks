@@ -181,12 +181,12 @@ class RunData:
         Ui, Ub = read_field(os.path.join(tdir, 'U'), self.patches)
         self.u, self.v = (
             self._nodes(Ui[:, k], {p: (None if Ub[p] is None else np.atleast_2d(Ub[p])[:, k])
-                                   for p in Ub}, corners='zero')
+                                   for p in Ub}, corners='zero', walls_zero=True)
             for k in (0, 1))
         pi, pb = read_field(os.path.join(tdir, 'p'), self.patches)
         self.p = self._nodes(pi, pb)
 
-    def _nodes(self, internal, boundary, corners='average'):
+    def _nodes(self, internal, boundary, corners='average', walls_zero=False):
         nI, nJ = self.nI, self.nJ
         a = np.full((nI, nJ), np.nan)
         ci, cj = self._cell_ij
@@ -195,7 +195,7 @@ class RunData:
             i, j = self._face_ij[p]
             b = boundary[p]
             if b is None:
-                if p in WALLS:                          # noSlip
+                if walls_zero and p in WALLS:           # noSlip (velocity)
                     a[i, j] = 0.0
                 else:                                   # zeroGradient
                     a[i, j] = a[np.clip(i, 1, nI - 2), np.clip(j, 1, nJ - 2)]
