@@ -20,4 +20,7 @@ runApplication $(getApplication)
 # Cell centre and boundary face centre coordinates, for post-processing
 runApplication postProcess -func writeCellCentres -latestTime
 
+# Empty file for opening the case in ParaView
+touch "${PWD##*/}.foam"
+
 #------------------------------------------------------------------------------
