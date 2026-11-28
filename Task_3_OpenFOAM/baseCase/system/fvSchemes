@@ -1,0 +1,51 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 3 - OpenFOAM base case. Copied and modified by t3foam.py.
+  Placeholders of the form @@...@@ are replaced by t3foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSchemes;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+ddtSchemes
+{
+    default         steadyState;
+}
+
+// Pressure gradient with linearly interpolated face values
+gradSchemes
+{
+    default         Gauss linear;
+}
+
+// Convection: upwind. "bounded" removes the continuity error from the
+// central coefficient, as in the course code. The second term is a part of
+// the viscous stress that the course code does not have (zero for a
+// divergence-free velocity field).
+divSchemes
+{
+    default         none;
+    div(phi,U)      bounded Gauss upwind;
+    div((nuEff*dev2(T(grad(U))))) Gauss linear;
+}
+
+laplacianSchemes
+{
+    default         Gauss linear orthogonal;
+}
+
+interpolationSchemes
+{
+    default         linear;
+}
+
+snGradSchemes
+{
+    default         orthogonal;
+}
+
+// ************************************************************************* //

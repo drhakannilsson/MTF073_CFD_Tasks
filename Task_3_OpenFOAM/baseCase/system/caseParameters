@@ -1,0 +1,31 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 3 - OpenFOAM base case. Copied and modified by t3foam.py.
+  Placeholders of the form @@...@@ are replaced by t3foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      caseParameters;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Parameters of this case. Included by the other dictionaries.
+// You may change them here and rerun ./Allrun.
+
+caseID          @@CASEID@@;
+L               @@L@@;              // Domain length [m]
+H               @@H@@;              // Domain height [m]
+
+resTol          @@RESTOL@@;         // Convergence criterion for all course residuals
+nLinSolIter_uv  @@NLINSOLITERUV@@;  // Linear solver iterations for u/v per SIMPLE iteration (course settings)
+nLinSolIter_pp  @@NLINSOLITERPP@@;  // Linear solver iterations for p per SIMPLE iteration (course settings)
+alphaUV         @@ALPHAUV@@;        // Under-relaxation factor for u and v
+alphaP          @@ALPHAP@@;         // Under-relaxation factor for p
+maxIter         @@MAXITER@@;        // Maximum number of SIMPLE iterations
+
+// Case description (for information only):
+@@DESCRIPTION@@
+
+// ************************************************************************* //

@@ -1,0 +1,17 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 3 - OpenFOAM base case. Copied and modified by t3foam.py.
+  Placeholders of the form @@...@@ are replaced by t3foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      turbulenceProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Laminar flow
+simulationType  laminar;
+
+// ************************************************************************* //

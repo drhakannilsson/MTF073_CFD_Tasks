@@ -36,9 +36,10 @@ Get the latest version later with `git pull` in `~/MTF073_CFD_Tasks`.
 1. [Task_2_01_OpenFOAM_tutorial.md](Task_2_01_OpenFOAM_tutorial.md)
 2. [Task_2_02_all_cases.md](Task_2_02_all_cases.md), using the scripts in [Task_2_OpenFOAM](Task_2_OpenFOAM)
 
-## Task 3
+## Task 3: 2D steady, incompressible, laminar flow
 
-Will be added later.
+1. [Task_3_01_OpenFOAM_tutorial.md](Task_3_01_OpenFOAM_tutorial.md)
+2. [Task_3_02_all_cases.md](Task_3_02_all_cases.md), using the scripts in [Task_3_OpenFOAM](Task_3_OpenFOAM)
 
 ## License
 

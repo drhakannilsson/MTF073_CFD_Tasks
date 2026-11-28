@@ -1,0 +1,23 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 3 - OpenFOAM base case. Copied and modified by t3foam.py.
+  Placeholders of the form @@...@@ are replaced by t3foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      transportProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// simpleFoam solves for the kinematic pressure p/rho, with the kinematic
+// viscosity nu = mu/rho. With rho = 1, p/rho is the same as p.
+transportModel  Newtonian;
+
+rho             @@RHO@@;        // Density [kg/m3]
+mu              @@MU@@;         // Dynamic viscosity [kg/(m s)]
+
+nu              #eval{ $mu/$rho };
+
+// ************************************************************************* //

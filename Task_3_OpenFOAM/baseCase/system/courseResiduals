@@ -1,0 +1,223 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 3 - OpenFOAM base case. Copied and modified by t3foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      courseResiduals;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Course-style convergence monitoring (the same for all cases).
+//
+// Before the first iteration:
+//  - F_uv = max(sum|r_u|, sum|r_v|), where r_u and r_v are the residuals
+//    aP uP - (sum anb unb + Su) of the u and v momentum equations for the
+//    initial fields, and F_c = sum over all cells of |sum of the face
+//    fluxes out of the cell| for the initial face fluxes (= the inflow).
+//
+// After each SIMPLE iteration:
+//  - resU = sum|r_u|/F_uv and resV = sum|r_v|/F_uv for the latest U, p and
+//    face fluxes phi, and resCon = (the continuity sum for the latest phi)/F_c.
+//  - The global continuity error (net flux out of the domain)/(inflow), and
+//    the volume flux [m2/s] through the inlet and the outlet(s) on each side.
+//  - The wall-clock time [s] since the first iteration (the first
+//    iteration includes compiling this code).
+//  - Stops the simulation (and writes the results) when resU, resV and
+//    resCon are all below resTol.
+//
+// The momentum equation is that of simpleFoam (laminar), with the schemes
+// in system/fvSchemes. It is the course equation divided by rho (with the
+// kinematic pressure p/rho), so the normalized residuals are the same.
+// All values are per unit depth (divided by the mesh thickness).
+// Written to the log file and to postProcessing/courseResiduals.dat.
+
+courseResiduals
+{
+    type            coded;
+    libs            (utilityFunctionObjects);
+    name            courseResiduals;
+    executeControl  timeStep;
+    executeInterval 1;
+    writeControl    writeTime;
+
+    // Convergence tolerance (from caseParameters)
+    resTol          $resTol;
+
+    codeInclude
+    #{
+        #include "fvCFD.H"
+        #include "OFstream.H"
+        #include "emptyFvPatch.H"
+        #include "clockTime.H"
+    #};
+
+    codeOptions
+    #{
+        -I$(LIB_SRC)/finiteVolume/lnInclude \
+        -I$(LIB_SRC)/meshTools/lnInclude
+    #};
+
+    codeLibs
+    #{
+        -lfiniteVolume \
+        -lmeshTools
+    #};
+
+    codeData
+    #{
+        scalar resTol_;
+        scalar Fuv_ = -1;
+        scalar Fc_ = -1;
+        autoPtr<OFstream> datFilePtr_;
+        clockTime clock_;
+
+        // Mesh thickness, to get values per unit depth
+        scalar depth() const
+        {
+            return mesh().bounds().span().z();
+        }
+
+        // Sums of |aP uP - (sum anb unb + Su)| for the u and v momentum
+        // equations, for the latest U, p and phi, with the discretized
+        // momentum equation of simpleFoam (laminar)
+        vector momentumResiduals() const
+        {
+            const volVectorField& U = mesh().lookupObject<volVectorField>("U");
+            const volScalarField& p = mesh().lookupObject<volScalarField>("p");
+            const surfaceScalarField& phi =
+                mesh().lookupObject<surfaceScalarField>("phi");
+            const dimensionedScalar nu
+            (
+                "nu", dimViscosity,
+                mesh().lookupObject<IOdictionary>("transportProperties")
+            );
+            const volTensorField tau
+            (
+                "(nuEff*dev2(T(grad(U))))", nu*dev2(T(fvc::grad(U)))
+            );
+            fvVectorMatrix UEqn
+            (
+                fvm::div(phi, U) - fvm::laplacian(nu, U) - fvc::div(tau)
+             ==
+              - fvc::grad(p)
+            );
+            const vectorField r(UEqn.residual());
+            return vector
+            (
+                sum(mag(r.component(0))), sum(mag(r.component(1))), 0
+            )/depth();
+        }
+
+        // Sum over all cells of |sum of the face fluxes out of the cell|
+        scalar continuityResidual() const
+        {
+            const surfaceScalarField& phi =
+                mesh().lookupObject<surfaceScalarField>("phi");
+            return sum
+            (
+                mag(fvc::surfaceIntegrate(phi)().primitiveField()*mesh().V())
+            )/depth();
+        }
+    #};
+
+    codeRead
+    #{
+        resTol_ = dict.get<scalar>("resTol");
+
+        // Before the first iteration: normalization factors
+        if (Fuv_ < 0)
+        {
+            const vector r = momentumResiduals();
+            Fuv_ = max(r.x(), r.y());
+            Fc_ = continuityResidual();
+            Info<< "courseResiduals: F_uv = " << Fuv_ << " F_c = " << Fc_ << nl;
+        }
+    #};
+
+    codeExecute
+    #{
+        const fvMesh& mesh = this->mesh();
+        const Time& runTime = mesh.time();
+        const surfaceScalarField& phi = mesh.lookupObject<surfaceScalarField>("phi");
+
+        const vector r = momentumResiduals()/Fuv_;
+        const scalar resCon = continuityResidual()/Fc_;
+
+        // Volume flux through the boundaries [m2/s]: inflow, and outflow
+        // through the outlet on each side
+        scalar inflow = 0, net = 0;
+        scalarList out(4, Zero);   // west, east, south, north
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& p = mesh.boundary()[patchi];
+            if (isA<emptyFvPatch>(p)) continue;
+            const scalarField& pf = phi.boundaryField()[patchi];
+            const vectorField n(p.nf());
+            net += sum(pf);
+            inflow -= sum(min(pf, scalar(0)));
+            if (p.name() == "outlet")
+            {
+                forAll(pf, facei)
+                {
+                    const vector& nf = n[facei];
+                    const label side =
+                        nf.x() < -0.5 ? 0 : nf.x() > 0.5 ? 1 : nf.y() < -0.5 ? 2 : 3;
+                    out[side] += pf[facei];
+                }
+            }
+        }
+        inflow /= depth();
+        net /= depth();
+        forAll(out, i)
+        {
+            out[i] /= depth();
+        }
+        const scalar globalCont = net/max(inflow, VSMALL);
+
+        Info<< "courseResiduals: iteration " << runTime.timeIndex()
+            << " resU = " << r.x() << " resV = " << r.y()
+            << " resCon = " << resCon << nl
+            << "courseResiduals: inflow = " << inflow
+            << " outflow west = " << out[0] << " east = " << out[1]
+            << " south = " << out[2] << " north = " << out[3]
+            << " globalContinuityError = " << globalCont << nl;
+
+        if (!datFilePtr_)
+        {
+            mkDir(runTime.path()/"postProcessing");
+            datFilePtr_.reset
+            (
+                new OFstream(runTime.path()/"postProcessing"/"courseResiduals.dat")
+            );
+            datFilePtr_()
+                << "# F_uv = " << Fuv_ << nl
+                << "# F_c = " << Fc_ << nl
+                << "# iteration resU resV resCon globalContinuityError inflow "
+                << "outflowWest outflowEast outflowSouth outflowNorth wallTime" << nl;
+            clock_.resetTime();
+        }
+        datFilePtr_().precision(12);
+        datFilePtr_() << runTime.timeIndex() << ' ' << r.x() << ' ' << r.y() << ' '
+            << resCon << ' ' << globalCont << ' ' << inflow << ' ' << out[0] << ' '
+            << out[1] << ' ' << out[2] << ' ' << out[3] << ' '
+            << clock_.elapsedTime() << endl;
+
+        // Convergence criterion of the course
+        if (max(max(r.x(), r.y()), resCon) < resTol_)
+        {
+            Info<< "courseResiduals: converged, all residuals < resTol = "
+                << resTol_ << nl << endl;
+            const_cast<Time&>(runTime).writeAndEnd();
+        }
+        else if (!std::isfinite(resCon) || max(r.x(), r.y()) > 1e10)
+        {
+            Info<< "courseResiduals: diverged" << nl << endl;
+            const_cast<Time&>(runTime).writeAndEnd();
+        }
+    #};
+}
+
+// ************************************************************************* //

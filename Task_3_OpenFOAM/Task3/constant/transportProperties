@@ -1,0 +1,8 @@
+FoamFile { version 2.0; format ascii; class dictionary; object transportProperties; }
+
+transportModel  Newtonian;
+
+rho             1;
+mu              0.003;
+
+nu              #eval{ $mu/$rho };

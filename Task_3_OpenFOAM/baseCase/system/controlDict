@@ -1,0 +1,55 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 3 - OpenFOAM base case. Copied and modified by t3foam.py.
+  Placeholders of the form @@...@@ are replaced by t3foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "caseParameters"
+
+application     simpleFoam;
+
+// Steady: "time" is the SIMPLE iteration counter
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         $maxIter;
+deltaT          1;
+
+// The results are written when all course residuals are below resTol
+// (see system/courseResiduals), or at maxIter.
+writeControl    timeStep;
+writeInterval   $maxIter;
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  12;
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable false;
+
+functions
+{
+    // Course residuals, global continuity, flow through the inlet and
+    // outlets, and the convergence criterion
+    #include "courseResiduals"
+
+    // OpenFOAM's own residuals and number of linear solver iterations
+    solverInfo
+    {
+        type            solverInfo;
+        libs            (utilityFunctionObjects);
+        fields          (U p);
+        writeResidualFields no;
+        executeControl  timeStep;
+        writeControl    timeStep;
+    }
+}
+
+// ************************************************************************* //

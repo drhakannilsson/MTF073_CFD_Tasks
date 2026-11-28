@@ -1,0 +1,23 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1                          # Run from this directory
+. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions    # Tutorial run functions
+#------------------------------------------------------------------------------
+# MTF073 Task 3, @@CASENAME@@
+# The mesh (constant/polyMesh) was written by npzToFoam.py when the case was
+# set up by t3foam.py.
+
+restore0Dir
+
+runApplication checkMesh
+
+# Solve. The coded function object (courseResiduals) is compiled the first
+# time, into the dynamicCode directory.
+runApplication $(getApplication)
+
+# Cell centre and boundary face centre coordinates, for post-processing
+runApplication postProcess -func writeCellCentres -latestTime
+
+# Empty file for opening the case in ParaView
+touch "${PWD##*/}.foam"
+
+#------------------------------------------------------------------------------

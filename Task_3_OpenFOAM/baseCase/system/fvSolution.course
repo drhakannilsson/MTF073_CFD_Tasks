@@ -1,0 +1,64 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 3 - OpenFOAM base case. Copied and modified by t3foam.py.
+  Placeholders of the form @@...@@ are replaced by t3foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "caseParameters"
+
+// Course settings: a fixed number of Gauss-Seidel sweeps in each SIMPLE
+// iteration, as in the Python code. The course code sweeps in two directions
+// in each of its linear solver iterations, so OpenFOAM does 2*nLinSolIter
+// sweeps. The iterations are stopped by the courseResiduals function object
+// when all course residuals are below resTol.
+solvers
+{
+    p
+    {
+        solver          smoothSolver;
+        smoother        GaussSeidel;
+        nSweeps         1;
+        tolerance       0;
+        relTol          0;
+        minIter         #eval{ 2*$nLinSolIter_pp };
+        maxIter         #eval{ 2*$nLinSolIter_pp };
+    }
+    U
+    {
+        solver          smoothSolver;
+        smoother        GaussSeidel;
+        nSweeps         1;
+        tolerance       0;
+        relTol          0;
+        minIter         #eval{ 2*$nLinSolIter_uv };
+        maxIter         #eval{ 2*$nLinSolIter_uv };
+    }
+}
+
+SIMPLE
+{
+    nNonOrthogonalCorrectors 0;
+}
+
+// Implicit under-relaxation of the momentum equations (alphaUV), and explicit
+// under-relaxation of the pressure (alphaP), as in the course code
+relaxationFactors
+{
+    equations
+    {
+        U               $alphaUV;
+    }
+    fields
+    {
+        p               $alphaP;
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,58 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  Written by npzToFoam.py (MTF073 Task 3 OpenFOAM cases)
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       polyBoundaryMesh;
+    location    "constant/polyMesh";
+    object      boundary;
+}
+
+7
+(
+    inlet
+    {
+        type            patch;
+        nFaces          6;
+        startFace       2320;
+    }
+    outlet
+    {
+        type            patch;
+        nFaces          8;
+        startFace       2326;
+    }
+    south
+    {
+        type            patch;
+        nFaces          46;
+        startFace       2334;
+    }
+    east
+    {
+        type            patch;
+        nFaces          22;
+        startFace       2380;
+    }
+    north
+    {
+        type            patch;
+        nFaces          40;
+        startFace       2402;
+    }
+    west
+    {
+        type            patch;
+        nFaces          22;
+        startFace       2442;
+    }
+    frontAndBack
+    {
+        type            empty;
+        inGroups        1(empty);
+        nFaces          2392;
+        startFace       2464;
+    }
+)

@@ -1,0 +1,89 @@
+courseResiduals
+{
+    type            coded;
+    libs            (utilityFunctionObjects);
+    name            courseResiduals;
+    resTol          1e-3;
+
+    codeInclude
+    #{
+        #include "fvCFD.H"
+    #};
+    codeOptions
+    #{
+        -I$(LIB_SRC)/finiteVolume/lnInclude \
+        -I$(LIB_SRC)/meshTools/lnInclude
+    #};
+    codeLibs
+    #{
+        -lfiniteVolume \
+        -lmeshTools
+    #};
+    codeData
+    #{
+        scalar resTol_;
+        scalar Fuv_ = -1;
+        scalar Fc_ = -1;
+
+        // Sums of |aP uP - (sum anb unb + Su)| for the u and v momentum
+        // equations, for the latest U, p and phi, with the discretized
+        // momentum equation of simpleFoam (laminar)
+        vector momentumResiduals() const
+        {
+            const volVectorField& U = mesh().lookupObject<volVectorField>("U");
+            const volScalarField& p = mesh().lookupObject<volScalarField>("p");
+            const surfaceScalarField& phi =
+                mesh().lookupObject<surfaceScalarField>("phi");
+            const dimensionedScalar nu
+            (
+                "nu", dimViscosity,
+                mesh().lookupObject<IOdictionary>("transportProperties")
+            );
+            const volTensorField tau
+            (
+                "(nuEff*dev2(T(grad(U))))", nu*dev2(T(fvc::grad(U)))
+            );
+            fvVectorMatrix UEqn
+            (
+                fvm::div(phi, U) - fvm::laplacian(nu, U) - fvc::div(tau)
+             ==
+              - fvc::grad(p)
+            );
+            const vectorField r(UEqn.residual());
+            return vector(sum(mag(r.component(0))), sum(mag(r.component(1))), 0);
+        }
+
+        // Sum of |sum of the face fluxes out of each cell|
+        scalar continuityResidual() const
+        {
+            const surfaceScalarField& phi =
+                mesh().lookupObject<surfaceScalarField>("phi");
+            return sum(mag(fvc::surfaceIntegrate(phi)().primitiveField()*mesh().V()));
+        }
+    #};
+    codeRead
+    #{
+        resTol_ = dict.get<scalar>("resTol");
+
+        // Before the first iteration: normalization factors
+        if (Fuv_ < 0)
+        {
+            const vector r = momentumResiduals();
+            Fuv_ = max(r.x(), r.y());
+            Fc_ = continuityResidual();
+            Info<< "courseResiduals: F_uv = " << Fuv_ << " F_c = " << Fc_ << nl;
+        }
+    #};
+    codeExecute
+    #{
+        const vector r = momentumResiduals()/Fuv_;
+        const scalar c = continuityResidual()/Fc_;
+        Info<< "courseResiduals: resU = " << r.x() << " resV = " << r.y()
+            << " resCon = " << c << nl;
+
+        if (max(max(r.x(), r.y()), c) < resTol_)
+        {
+            const_cast<Time&>(mesh().time()).writeAndEnd();
+        }
+    #};
+}
