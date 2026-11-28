@@ -196,7 +196,7 @@ snGradSchemes
 ```
 - **`steadyState`** switches off the time derivative `ddt(T)`. Each "time step" is then one iteration.
 - **`Gauss upwind`** is the upwind scheme for the convection term `div(phi,T)`.
-- **`bounded`** removes the continuity error from the discretized equation, as required in the task. The given velocity field does not satisfy continuity, so the sum of the face fluxes of a cell, F_e − F_w + F_n − F_s, is not zero. `bounded` subtracts it times T_P, which makes a_P = Σ a_nb, as in the course code.
+- **`bounded`** removes the continuity error from the discretized equation, as required in the task. The velocity field was computed with a SIMPLE-type code, as in Task 3, where the face fluxes are computed with Rhie & Chow interpolation and corrected with the pressure correction. Face fluxes from a linear interpolation of the velocity in the nodes do not fulfil continuity, so the sum of the face fluxes of a cell, F_e − F_w + F_n − F_s, is not zero. `bounded` subtracts it times T_P, which makes a_P = Σ a_nb, as in the course code.
 - **`Gauss linear orthogonal`** gives the diffusion term with the face gradient (T_N − T_P)/|d|, as in Task 1.
 - **`interpolationSchemes`** interpolates the velocity linearly to the faces, using the distances to the two cell centres. This gives the face fluxes `phi`, as in the course code.
 
@@ -482,7 +482,7 @@ You should get approximately:
     weightedSum(inlet) of T = 400
     weightedSum(outlet) of T = -260
 ```
-The values are in W/m (per unit depth, since the mesh is 1 m thick). The west wall gets q_in = 100 W/m² over its 1.85 m (the outlet at B takes the rest of the side). The heat rates do not sum up to zero, but to about 20 W/m. The reason is that the given velocity field does not satisfy continuity. The continuity error is removed from the discretized equation (`bounded`, Section 6), and therefore acts as a heat source.
+The values are in W/m (per unit depth, since the mesh is 1 m thick). The west wall gets q_in = 100 W/m² over its 1.85 m (the outlet at B takes the rest of the side). The heat rates do not sum up to zero, but to about 20 W/m. The reason is that the face fluxes, from a linear interpolation of the given velocity, do not fulfil continuity. The continuity error is removed from the discretized equation (`bounded`, Section 6), and therefore acts as a heat source.
 
 **Files.** All results are written to `postProcessing/`:
 

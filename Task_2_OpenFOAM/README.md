@@ -128,8 +128,9 @@ The cases are set up in the same way as in
   value fraction (1 where T is given, 0 where dT/dn = 0).
 
 **Discretization** (`system/fvSchemes`): `bounded Gauss upwind` (or `bounded Gauss linear`
-for the central scheme) for convection. `bounded` removes the continuity error of the given
-velocity field from the discretized equation, as required in the task. `Gauss linear
+for the central scheme) for convection. `bounded` removes the continuity error from the discretized
+equation, as required in the task. Face fluxes from a linear interpolation of the given
+nodal velocity to the faces do not fulfil continuity. `Gauss linear
 orthogonal` for diffusion.
 
 **Numerical settings.**

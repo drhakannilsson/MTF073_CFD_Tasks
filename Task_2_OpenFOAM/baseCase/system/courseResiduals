@@ -204,7 +204,8 @@ courseResiduals
             );
         }
 
-        // The continuity error of the given velocity field, which is omitted
+        // The continuity error of the face fluxes (from a linear interpolation
+        // of the given velocity to the faces), which is omitted
         // from the discretized equation, acts as a heat source
         // rho*cp*T_P*(sum of the face fluxes out of cell P)
         names.append("continuity");

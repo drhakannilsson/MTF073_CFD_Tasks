@@ -198,8 +198,8 @@ def write_case_page(outdir, case, run_items, comp, errors):
         x.append(f'<tr><th>sum</th><td class="num">{s["heatRateSum"]:.4g}</td></tr></table>')
         x.append('<p class="muted">Heat rate through a patch = convection '
                  '&rho;c<sub>p</sub>T<sub>b</sub>(velocity into the domain) + diffusion '
-                 'k dT/dn, per unit depth. The given velocity field does not satisfy continuity, '
-                 'and the continuity error is omitted from the discretized equations, as required '
+                 'k dT/dn, per unit depth. Face fluxes from a linear interpolation of the given '
+                 'velocity to the faces do not fulfil continuity, and the continuity error is omitted from the discretized equations, as required '
                  'in the task. It therefore acts as a heat source, &rho;c<sub>p</sub>T<sub>P</sub> '
                  '&times; (net mass flux out of cell P), which is given as "continuity error". '
                  'The sum is zero for a converged steady solution, and the rate of change of the '
