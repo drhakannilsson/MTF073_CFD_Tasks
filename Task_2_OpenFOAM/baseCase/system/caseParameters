@@ -1,0 +1,32 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 2 - OpenFOAM base case. Copied and modified by t2foam.py.
+  Placeholders of the form @@...@@ are replaced by t2foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      caseParameters;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Parameters of this case. Included by the other dictionaries.
+// You may change resTol, nLinSolIter, maxIter, deltaT and endTime here and
+// rerun ./Allrun.
+
+caseID          @@CASEID@@;
+L               @@L@@;              // Domain length [m]
+H               @@H@@;              // Domain height [m]
+
+resTol          @@RESTOL@@;         // Convergence criterion for the course residual epsilon
+nLinSolIter     @@NLINSOLITER@@;    // Linear solver iterations per iteration (course settings)
+maxIter         @@MAXITER@@;        // Maximum number of iterations (steady)
+deltaT          @@DELTAT@@;         // Time step [s] (unsteady; 1 for steady)
+endTime         @@ENDTIME@@;        // End time [s] (unsteady; maxIter for steady)
+writeInterval   @@WRITEINTERVAL@@;  // Write the results every writeInterval time steps
+
+// Case description (for information only):
+@@DESCRIPTION@@
+
+// ************************************************************************* //

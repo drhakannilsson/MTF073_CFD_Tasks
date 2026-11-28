@@ -1,0 +1,75 @@
+courseResidual
+{
+    type            coded;
+    libs            (utilityFunctionObjects);
+    name            courseResidual;
+    resTol          1e-3;
+
+    codeInclude
+    #{
+        #include "fvCFD.H"
+    #};
+    codeOptions
+    #{
+        -I$(LIB_SRC)/finiteVolume/lnInclude \
+        -I$(LIB_SRC)/meshTools/lnInclude
+    #};
+    codeLibs
+    #{
+        -lfiniteVolume \
+        -lmeshTools
+    #};
+    codeData
+    #{
+        scalar resTol_;
+        scalar F_ = -1;
+
+        // Sum of |aP TP - (sum anb Tnb + Su)| for the latest T,
+        // with the discretized equation of scalarTransportFoam
+        scalar residual() const
+        {
+            const volScalarField& T = mesh().lookupObject<volScalarField>("T");
+            const surfaceScalarField& phi =
+                mesh().lookupObject<surfaceScalarField>("phi");
+            const dimensionedScalar DT
+            (
+                "DT", dimViscosity,
+                mesh().lookupObject<IOdictionary>("transportProperties")
+            );
+            fvScalarMatrix TEqn
+            (
+                fvm::ddt(T) + fvm::div(phi, T) - fvm::laplacian(DT, T)
+            );
+            return sum(mag(TEqn.residual()));
+        }
+    #};
+    codeRead
+    #{
+        resTol_ = dict.get<scalar>("resTol");
+
+        // Before the first iteration: F = residual of the initial temperature
+        if (F_ < 0)
+        {
+            F_ = residual();
+            Info<< "courseResidual: F = " << F_ << nl;
+
+            // Unsteady: each time step is solved until epsilon < resTol
+            if (!mesh().steady())
+            {
+                const dictionary& TDict = mesh().solverDict("T");
+                const_cast<dictionary&>(TDict).set("tolerance", resTol_*F_);
+            }
+        }
+    #};
+    codeExecute
+    #{
+        const scalar eps = residual()/F_;
+        Info<< "courseResidual: epsilon = " << eps << nl;
+
+        // Steady: stop when epsilon < resTol
+        if (mesh().steady() && eps < resTol_)
+        {
+            const_cast<Time&>(mesh().time()).writeAndEnd();
+        }
+    #};
+}

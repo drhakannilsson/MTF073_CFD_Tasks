@@ -31,7 +31,12 @@ Get the latest version later with `git pull` in `~/MTF073_CFD_Tasks`.
 1. [Task_1_01_OpenFOAM_tutorial.md](Task_1_01_OpenFOAM_tutorial.md)
 2. [Task_1_02_all_cases.md](Task_1_02_all_cases.md), using the scripts in [Task_1_OpenFOAM](Task_1_OpenFOAM)
 
-## Task 2 and Task 3
+## Task 2: 2D convection-diffusion with a given velocity field
+
+1. [Task_2_01_OpenFOAM_tutorial.md](Task_2_01_OpenFOAM_tutorial.md)
+2. [Task_2_02_all_cases.md](Task_2_02_all_cases.md), using the scripts in [Task_2_OpenFOAM](Task_2_OpenFOAM)
+
+## Task 3
 
 Will be added later.
 

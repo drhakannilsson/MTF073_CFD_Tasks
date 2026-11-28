@@ -1,0 +1,41 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 2 - OpenFOAM base case. Copied and modified by t2foam.py.
+  Placeholders of the form @@...@@ are replaced by t2foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "caseParameters"
+
+// Course settings, steady: a fixed number of Gauss-Seidel sweeps in each
+// iteration, as in the Python code. The course code sweeps in two directions
+// in each of its nLinSolIter linear solver iterations, so OpenFOAM does
+// 2*nLinSolIter sweeps. The iterations are stopped by the courseResiduals
+// function object when epsilon < resTol.
+solvers
+{
+    T
+    {
+        solver          smoothSolver;
+        smoother        GaussSeidel;
+        nSweeps         1;
+        tolerance       0;
+        relTol          0;
+        minIter         #eval{ 2*$nLinSolIter };
+        maxIter         #eval{ 2*$nLinSolIter };
+        norm            none;       // non-normalized residual, as in the course
+    }
+}
+
+SIMPLE
+{
+    nNonOrthogonalCorrectors 0;
+}
+
+// ************************************************************************* //

@@ -1,0 +1,304 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 2 - OpenFOAM base case. Copied and modified by t2foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      courseResiduals;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Course-style convergence monitoring (the same for all cases).
+//
+// Before the first iteration (time step):
+//  - F = sum over all cells |aP TP - (aE TE + aW TW + aN TN + aS TS + Su)|
+//    for the initial temperature, i.e. the non-normalized residual before
+//    the linear solver is applied the first time. It is kept constant.
+//  - Unsteady with "norm none" (course settings): the tolerance of the
+//    linear solver is set to resTol*F, so that each time step is iterated
+//    until epsilon < resTol.
+//  - The Scarborough criterion sum|anb|/|aP| (neighbours inside the domain
+//    only, as in the course code), written as the field "scarborough".
+//
+// After each iteration (time step):
+//  - epsilon = (the same sum for the latest temperature)/F
+//  - The heat rates [W/m] into the domain through each patch (convection
+//    and diffusion), the heat rate from the omitted continuity error, and
+//    their sum (zero at convergence for steady state, the rate of change of
+//    the stored heat for unsteady).
+//  - Steady: stops the simulation (and writes the results) when
+//    epsilon < resTol, or when the iterations diverge.
+//  - The fields q = -k grad(T) (heat flux vector in the cells) and
+//    qWall = -k dT/dn at the boundary faces (wall-normal heat flux out of
+//    the domain, from the temperature gradient just inside the boundary).
+//  - The wall-clock time [s] since the first iteration (the first
+//    iteration includes compiling this code).
+//
+// The discretized equation is the one of scalarTransportFoam:
+//     ddt(T) + div(phi,T) - laplacian(DT,T) = 0
+// with the schemes in system/fvSchemes. It is the course equation divided
+// by rho, so the heat rates in W are the fluxes of this equation multiplied
+// by rho*cp. epsilon is the same as for the course equation, since both the
+// residual and F are scaled by rho. All values are per unit depth (divided
+// by the mesh thickness).
+// Written to the log file and to postProcessing/courseResiduals.dat.
+
+courseResiduals
+{
+    type            coded;
+    libs            (utilityFunctionObjects);
+    name            courseResiduals;
+    executeControl  timeStep;
+    executeInterval 1;
+    writeControl    writeTime;
+
+    // Convergence tolerance (from caseParameters)
+    resTol          $resTol;
+
+    codeInclude
+    #{
+        #include "fvCFD.H"
+        #include "OFstream.H"
+        #include "emptyFvPatch.H"
+        #include "clockTime.H"
+    #};
+
+    codeOptions
+    #{
+        -I$(LIB_SRC)/finiteVolume/lnInclude \
+        -I$(LIB_SRC)/meshTools/lnInclude
+    #};
+
+    codeLibs
+    #{
+        -lfiniteVolume \
+        -lmeshTools
+    #};
+
+    codeData
+    #{
+        scalar resTol_;
+        scalar F_ = -1;
+        autoPtr<OFstream> datFilePtr_;
+        autoPtr<volVectorField> qPtr_;
+        autoPtr<volScalarField> qWallPtr_;
+        autoPtr<volScalarField> scarboroughPtr_;
+        clockTime clock_;
+
+        // Mesh thickness, to get values per unit depth
+        scalar depth() const
+        {
+            return mesh().bounds().span().z();
+        }
+
+        // The discretized equation of scalarTransportFoam, for the latest T
+        tmp<fvScalarMatrix> TEqn() const
+        {
+            const volScalarField& T = mesh().lookupObject<volScalarField>("T");
+            const surfaceScalarField& phi =
+                mesh().lookupObject<surfaceScalarField>("phi");
+            const dimensionedScalar DT
+            (
+                "DT", dimViscosity,
+                mesh().lookupObject<IOdictionary>("transportProperties")
+            );
+            return tmp<fvScalarMatrix>
+            (
+                new fvScalarMatrix
+                (
+                    fvm::ddt(T) + fvm::div(phi, T) - fvm::laplacian(DT, T)
+                )
+            );
+        }
+    #};
+
+    codeRead
+    #{
+        resTol_ = dict.get<scalar>("resTol");
+
+        if (F_ < 0)
+        {
+            const fvMesh& mesh = this->mesh();
+            const tmp<fvScalarMatrix> tEqn = TEqn();
+            const fvScalarMatrix& eqn = tEqn();
+
+            // Residual normalization factor, from the initial temperature
+            F_ = sum(mag(eqn.residual()))/depth();
+            Info<< "courseResiduals: F = " << F_ << nl;
+
+            // Unsteady, course settings: iterate each time step to epsilon < resTol
+            const dictionary& solverDict = mesh.solverDict("T");
+            if
+            (
+                !mesh.steady()
+             && solverDict.getOrDefault<word>("norm", "default") == "none"
+            )
+            {
+                const scalar tol = resTol_*F_*depth();
+                const_cast<dictionary&>(solverDict).set("tolerance", tol);
+                Info<< "courseResiduals: tolerance of the linear solver for T "
+                    << "set to resTol*F = " << tol << nl;
+            }
+
+            // Scarborough criterion: sum |anb| / |aP|, with the neighbours
+            // inside the domain only (as in the course code)
+            scalarField sumNb(mesh.nCells(), Zero);
+            const labelUList& own = mesh.owner();
+            const labelUList& nei = mesh.neighbour();
+            forAll(own, facei)
+            {
+                sumNb[own[facei]] += mag(eqn.upper()[facei]);
+                sumNb[nei[facei]] += mag(eqn.lower()[facei]);
+            }
+            scarboroughPtr_.reset
+            (
+                new volScalarField
+                (
+                    IOobject("scarborough", mesh.time().timeName(), mesh,
+                        IOobject::NO_READ, IOobject::AUTO_WRITE),
+                    mesh,
+                    dimensionedScalar(dimless, Zero),
+                    fvPatchFieldBase::zeroGradientType()
+                )
+            );
+            scarboroughPtr_().primitiveFieldRef() = sumNb/mag(eqn.D());
+            scarboroughPtr_().correctBoundaryConditions();
+            Info<< "courseResiduals: Scarborough criterion min = "
+                << min(scarboroughPtr_().primitiveField())
+                << " max = " << max(scarboroughPtr_().primitiveField()) << nl;
+        }
+    #};
+
+    codeExecute
+    #{
+        const fvMesh& mesh = this->mesh();
+        const Time& runTime = mesh.time();
+        const volScalarField& T = mesh.lookupObject<volScalarField>("T");
+        const surfaceScalarField& phi = mesh.lookupObject<surfaceScalarField>("phi");
+        const IOdictionary& tp = mesh.lookupObject<IOdictionary>("transportProperties");
+        const scalar rho = tp.get<scalar>("rho");
+        const scalar k = tp.get<scalar>("k");
+        const scalar cp = tp.get<scalar>("cp");
+
+        // Course residual for the latest temperature
+        const scalar eps = sum(mag(TEqn()().residual()))/depth()/F_;
+
+        // Heat rates into the domain through each patch [W/m]:
+        // convection rho*cp*T_b*(velocity into the domain) + diffusion k*dT/dn
+        wordList names;
+        scalarList Q;
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& p = mesh.boundary()[patchi];
+            if (isA<emptyFvPatch>(p)) continue;
+            const fvPatchScalarField& Tp = T.boundaryField()[patchi];
+            names.append(p.name());
+            Q.append
+            (
+                (
+                    sum(-rho*cp*phi.boundaryField()[patchi]*Tp)
+                  + sum(k*Tp.snGrad()*p.magSf())
+                )/depth()
+            );
+        }
+
+        // The continuity error of the given velocity field, which is omitted
+        // from the discretized equation, acts as a heat source
+        // rho*cp*T_P*(sum of the face fluxes out of cell P)
+        names.append("continuity");
+        Q.append
+        (
+            rho*cp*sum
+            (
+                T.primitiveField()
+               *fvc::surfaceIntegrate(phi)().primitiveField()*mesh.V()
+            )/depth()
+        );
+
+        Info<< "courseResiduals: time " << runTime.timeName()
+            << " epsilon = " << eps << nl
+            << "courseResiduals: heatRates(into domain)";
+        forAll(names, i)
+        {
+            Info<< ' ' << names[i] << " = " << Q[i];
+        }
+        Info<< " sum = " << sum(Q) << nl;
+
+        if (!datFilePtr_)
+        {
+            mkDir(runTime.path()/"postProcessing");
+            datFilePtr_.reset
+            (
+                new OFstream(runTime.path()/"postProcessing"/"courseResiduals.dat")
+            );
+            datFilePtr_() << "# F = " << F_ << nl << "# time epsilon";
+            forAll(names, i)
+            {
+                datFilePtr_() << " Q_" << names[i];
+            }
+            datFilePtr_() << " Q_sum wallTime" << nl;
+            clock_.resetTime();
+        }
+        datFilePtr_().precision(12);
+        datFilePtr_() << runTime.value() << ' ' << eps;
+        forAll(Q, i)
+        {
+            datFilePtr_() << ' ' << Q[i];
+        }
+        datFilePtr_() << ' ' << sum(Q) << ' ' << clock_.elapsedTime() << endl;
+
+        // Heat flux fields, written together with T
+        if (!qPtr_)
+        {
+            qPtr_.reset
+            (
+                new volVectorField
+                (
+                    IOobject("q", runTime.timeName(), mesh,
+                        IOobject::NO_READ, IOobject::AUTO_WRITE),
+                    mesh,
+                    dimensionedVector(dimless, Zero)
+                )
+            );
+            qWallPtr_.reset
+            (
+                new volScalarField
+                (
+                    IOobject("qWall", runTime.timeName(), mesh,
+                        IOobject::NO_READ, IOobject::AUTO_WRITE),
+                    mesh,
+                    dimensionedScalar(dimless, Zero)
+                )
+            );
+        }
+        volVectorField& q = qPtr_();
+        q.primitiveFieldRef() = -k*fvc::grad(T)().primitiveField();
+        q.correctBoundaryConditions();
+        volScalarField& qWall = qWallPtr_();
+        forAll(qWall.boundaryField(), patchi)
+        {
+            if (isA<emptyFvPatch>(mesh.boundary()[patchi])) continue;
+            qWall.boundaryFieldRef()[patchi] = -k*T.boundaryField()[patchi].snGrad();
+        }
+
+        // Steady: convergence criterion of the course
+        if (mesh.steady())
+        {
+            if (eps < resTol_)
+            {
+                Info<< "courseResiduals: converged, epsilon = " << eps
+                    << " < resTol = " << resTol_ << nl << endl;
+                const_cast<Time&>(runTime).writeAndEnd();
+            }
+            else if (!std::isfinite(eps) || eps > 1e10)
+            {
+                Info<< "courseResiduals: diverged, epsilon = " << eps << nl << endl;
+                const_cast<Time&>(runTime).writeAndEnd();
+            }
+        }
+    #};
+}
+
+// ************************************************************************* //

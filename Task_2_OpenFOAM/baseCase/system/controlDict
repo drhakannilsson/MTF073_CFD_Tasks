@@ -1,0 +1,59 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 2 - OpenFOAM base case. Copied and modified by t2foam.py.
+  Placeholders of the form @@...@@ are replaced by t2foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "caseParameters"
+
+application     scalarTransportFoam;
+
+// Steady: "time" is the iteration counter (deltaT = 1, endTime = maxIter).
+// Unsteady: real time.
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         $endTime;
+deltaT          $deltaT;
+
+// Steady: the results are written when epsilon < resTol (see
+// system/courseResiduals), or at maxIter.
+writeControl    timeStep;
+writeInterval   $writeInterval;
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  12;
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable false;
+
+functions
+{
+    // Course residual, heat rates, Scarborough criterion, heat flux
+    // fields, and (steady) the convergence criterion epsilon < resTol
+    #include "courseResiduals"
+
+    // Monitored temperatures
+    #include "probes"
+
+    // OpenFOAM's own residuals and number of linear solver iterations
+    solverInfo
+    {
+        type            solverInfo;
+        libs            (utilityFunctionObjects);
+        fields          (T);
+        writeResidualFields no;
+        executeControl  timeStep;
+        writeControl    timeStep;
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,37 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 2 - OpenFOAM base case. Copied and modified by t2foam.py.
+  Placeholders of the form @@...@@ are replaced by t2foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "caseParameters"
+
+// Optimal settings: the linear system (steady, or of each time step) is
+// solved to machine accuracy. The matrix is not symmetric (convection), so
+// the preconditioned bi-conjugate gradient stabilized solver is used. The
+// equation is linear, so a steady case converges in a single iteration.
+solvers
+{
+    T
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-12;
+        relTol          0;
+        maxIter         1000;
+    }
+}
+
+SIMPLE
+{
+    nNonOrthogonalCorrectors 0;
+}
+
+// ************************************************************************* //

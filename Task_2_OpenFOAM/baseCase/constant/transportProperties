@@ -1,0 +1,23 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 2 - OpenFOAM base case. Copied and modified by t2foam.py.
+  Placeholders of the form @@...@@ are replaced by t2foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      transportProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Diffusivity in the equation solved by scalarTransportFoam:
+//     ddt(T) + div(phi,T) - laplacian(DT,T) = 0,
+// which is the course equation divided by rho, with DT = Gamma/rho = k/(rho*cp).
+rho             @@RHO@@;        // Density [kg/m3]
+k               @@K@@;          // Conductivity [W/(m K)]
+cp              @@CP@@;         // Specific heat [J/(kg K)]
+
+DT              #eval{ $k/($rho*$cp) };
+
+// ************************************************************************* //

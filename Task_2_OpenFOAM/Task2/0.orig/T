@@ -1,0 +1,35 @@
+FoamFile { version 2.0; format ascii; class volScalarField; object T; }
+
+dimensions      [0 0 0 1 0 0 0];
+internalField   uniform 0;
+
+boundaryField
+{
+    inlet
+    {
+        type            fixedValue;
+        value           uniform 10;
+    }
+    outlet
+    {
+        type            zeroGradient;
+    }
+    south
+    {
+        type            fixedValue;
+        value           uniform 0;
+    }
+    west
+    {
+        type            fixedGradient;
+        gradient        uniform 100;    // q_in/k
+    }
+    "(east|north)"
+    {
+        type            zeroGradient;
+    }
+    frontAndBack
+    {
+        type            empty;
+    }
+}

@@ -1,0 +1,45 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 2 - OpenFOAM base case. Copied and modified by t2foam.py.
+  Placeholders of the form @@...@@ are replaced by t2foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "caseParameters"
+
+// Course settings, unsteady: in each time step, blocks of Gauss-Seidel
+// sweeps are done until the course residual epsilon < resTol. The course
+// code sweeps in two directions in each of its nLinSolIter linear solver
+// iterations, so a block has 2*nLinSolIter sweeps.
+// With "norm none", the residual of the linear solver is not normalized,
+// i.e. it is sum |aP TP - (sum anb Tnb + Su)| as in the course. The
+// tolerance is then resTol*F, where F is the residual of the initial
+// field. The tolerance is set by the courseResiduals function object
+// before the first time step (the value 0 below is replaced).
+solvers
+{
+    T
+    {
+        solver          smoothSolver;
+        smoother        GaussSeidel;
+        nSweeps         #eval{ 2*$nLinSolIter };
+        tolerance       0;          // set to resTol*F by courseResiduals
+        relTol          0;
+        maxIter         100000;
+        norm            none;       // non-normalized residual, as in the course
+        log             2;          // print the residual after each block of sweeps
+    }
+}
+
+SIMPLE
+{
+    nNonOrthogonalCorrectors 0;
+}
+
+// ************************************************************************* //

@@ -1,0 +1,91 @@
+FoamFile { version 2.0; format ascii; class dictionary; object controlDict; }
+
+application     scalarTransportFoam;
+
+rho             1;
+cp              200;
+k               1;
+
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         10000;          // maximum number of iterations
+deltaT          1;              // one "time step" = one iteration
+
+writeControl    timeStep;
+writeInterval   10000;          // write only at the end
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  12;
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable false;
+
+functions
+{
+    #include "courseResidual"
+    probes
+    {
+        type            probes;
+        libs            (sampling);
+        fields          (T);
+        interpolationScheme cellPoint;
+        probeLocations
+        (
+            (0.3 0.2 0.5)
+            (2.7 0.2 0.5)
+            (0.3 1.8 0.5)
+            (2.7 1.8 0.5)
+        );
+    }
+    TminMax
+    {
+        type            fieldMinMax;
+        libs            (fieldFunctionObjects);
+        executeControl  writeTime;
+        writeControl    writeTime;
+        fields          (T);
+        location        true;
+    }
+    gradT
+    {
+        type            grad;
+        libs            (fieldFunctionObjects);
+        executeControl  writeTime;
+        writeControl    writeTime;
+        field           T;
+        result          gradT;
+    }
+    diffusionSouth
+    {
+        type            surfaceFieldValue;
+        libs            (fieldFunctionObjects);
+        executeControl  writeTime;
+        writeControl    writeTime;
+        regionType      patch;
+        name            south;
+        operation       areaNormalIntegrate;
+        fields          (gradT);
+        writeFields     false;
+        scaleFactor     $k;
+    }
+    diffusionEast   { $diffusionSouth; name east;  }
+    diffusionNorth  { $diffusionSouth; name north; }
+    diffusionWest   { $diffusionSouth; name west;  }
+    convectionInlet
+    {
+        type            surfaceFieldValue;
+        libs            (fieldFunctionObjects);
+        executeControl  writeTime;
+        writeControl    writeTime;
+        regionType      patch;
+        name            inlet;
+        operation       weightedSum;
+        weightField     phi;
+        fields          (T);
+        writeFields     false;
+        scaleFactor     #eval{ -$rho*$cp };
+    }
+    convectionOutlet { $convectionInlet; name outlet; }
+}

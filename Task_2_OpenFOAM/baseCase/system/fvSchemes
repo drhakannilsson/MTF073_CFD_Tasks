@@ -1,0 +1,52 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 2 - OpenFOAM base case. Copied and modified by t2foam.py.
+  Placeholders of the form @@...@@ are replaced by t2foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSchemes;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Time derivative: steadyState (switched off) or Euler (fully implicit)
+ddtSchemes
+{
+    default         @@DDTSCHEME@@;
+}
+
+// Used for the heat flux q = -k grad(T) (post-processing only)
+gradSchemes
+{
+    default         Gauss linear;
+}
+
+// Convection: @@SCHEMENAME@@.
+// "bounded" removes the continuity error from the discretized equation
+// (aP = sum of the neighbour coefficients), as required in the task.
+divSchemes
+{
+    default         none;
+    div(phi,T)      bounded Gauss @@DIVSCHEME@@;
+}
+
+// Diffusion: face gradient (T_N - T_P)/|d| (orthogonal mesh)
+laplacianSchemes
+{
+    default         Gauss linear orthogonal;
+}
+
+// Linear interpolation of the velocity to the faces (the face fluxes phi)
+interpolationSchemes
+{
+    default         linear;
+}
+
+snGradSchemes
+{
+    default         orthogonal;
+}
+
+// ************************************************************************* //

@@ -1,0 +1,30 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  MTF073 Task 2 - OpenFOAM base case. Copied and modified by t2foam.py.
+  Placeholders of the form @@...@@ are replaced by t2foam.py.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      probes;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Temperature monitored at these points, interpolated from the cell centres
+// and boundary face centres (cellPoint interpolation).
+probes
+{
+    type            probes;
+    libs            (sampling);
+    fields          (T);
+    interpolationScheme cellPoint;
+    executeControl  timeStep;
+    writeControl    timeStep;
+    probeLocations
+    (
+@@PROBELOCATIONS@@
+    );
+}
+
+// ************************************************************************* //
