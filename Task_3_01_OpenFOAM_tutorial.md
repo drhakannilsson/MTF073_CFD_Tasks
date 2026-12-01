@@ -55,11 +55,12 @@ If you are interested, the code of `simpleFoam` is in `$FOAM_SOLVERS/incompressi
 
 ## 2. Create the case
 
-Copy the `pitzDaily` tutorial of `simpleFoam` to a case directory named `Task3`, go there, and remove the files that are not used:
+Copy the `pitzDaily` tutorial of `simpleFoam` to a case directory named `Task3`, go there, remove the files that are not used, and create the directory `0.orig` for the initial values and boundary conditions:
 ```sh
 cp -r $FOAM_TUTORIALS/incompressible/simpleFoam/pitzDaily $FOAM_RUN/Task3
 cd $FOAM_RUN/Task3
 rm -r 0 system/blockMeshDict system/streamlines
+mkdir 0.orig
 ```
 In the next sections, you create or replace the files of the case one at a time. Use `nano` (save with Ctrl+O and Enter, exit with Ctrl+X).
 
