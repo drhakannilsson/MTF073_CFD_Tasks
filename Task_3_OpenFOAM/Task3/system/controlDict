@@ -2,6 +2,8 @@ FoamFile { version 2.0; format ascii; class dictionary; object controlDict; }
 
 application     simpleFoam;
 
+thickness       0.1;            // mesh thickness in z
+
 startFrom       startTime;
 startTime       0;
 stopAt          endTime;
@@ -32,6 +34,7 @@ functions
         operation       sum;
         fields          (phi);
         writeFields     false;
+        scaleFactor     #eval{1/$thickness};   // per unit depth
     }
     flowOutlet      { $flowInlet; name outlet; }
     centreline
@@ -49,8 +52,8 @@ functions
             {
                 type    face;
                 axis    x;
-                start   (0 1 0.5);
-                end     (3 1 0.5);
+                start   (0 1 #eval{0.5*$thickness});
+                end     (3 1 #eval{0.5*$thickness});
             }
         }
     }

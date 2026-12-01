@@ -5,6 +5,7 @@ application     scalarTransportFoam;
 rho             1;
 cp              200;
 k               1;
+thickness       0.1;            // mesh thickness in z
 
 startFrom       startTime;
 startTime       0;
@@ -33,10 +34,10 @@ functions
         interpolationScheme cellPoint;
         probeLocations
         (
-            (0.3 0.2 0.5)
-            (2.7 0.2 0.5)
-            (0.3 1.8 0.5)
-            (2.7 1.8 0.5)
+            (0.3 0.2 #eval{0.5*$thickness})
+            (2.7 0.2 #eval{0.5*$thickness})
+            (0.3 1.8 #eval{0.5*$thickness})
+            (2.7 1.8 #eval{0.5*$thickness})
         );
     }
     TminMax
@@ -68,7 +69,7 @@ functions
         operation       areaNormalIntegrate;
         fields          (gradT);
         writeFields     false;
-        scaleFactor     $k;
+        scaleFactor     #eval{$k/$thickness};   // per unit depth
     }
     diffusionEast   { $diffusionSouth; name east;  }
     diffusionNorth  { $diffusionSouth; name north; }
@@ -85,7 +86,7 @@ functions
         weightField     phi;
         fields          (T);
         writeFields     false;
-        scaleFactor     #eval{ -$rho*$cp };
+        scaleFactor     #eval{-$rho*$cp/$thickness};   // per unit depth
     }
     convectionOutlet { $convectionInlet; name outlet; }
 }

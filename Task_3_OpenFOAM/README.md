@@ -60,7 +60,7 @@ As required in the task, the inlet and outlets are set by their positions (see
 `caseDefinitions.py`), not from the reference velocity. The boundary faces are put in the
 patches `inlet`, `outlet`, and the walls `south` (y = 0), `east` (x = L), `north` (y = H)
 and `west` (x = 0), plus `frontAndBack` (`empty`, which makes the case 2D). The mesh is
-1 m thick, so all flow rates are per unit depth.
+0.1 m thick, as in Task 1. All flow rates are divided by the thickness, so they are per unit depth.
 
 ## Generated files
 

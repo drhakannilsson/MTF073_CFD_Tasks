@@ -49,7 +49,7 @@ The standard OpenFOAM solver `simpleFoam` solves them with the SIMPLE algorithm 
 If you are interested, the code of `simpleFoam` is in `$FOAM_SOLVERS/incompressible/simpleFoam`. The momentum equation is set up in `UEqn.H`, and the pressure equation in `pEqn.H`.
 
 **Differences from your Python code.**
-- The hybrid scheme and TDMA are not available in OpenFOAM. The OpenFOAM cases therefore use the upwind scheme and Gauss-Seidel. These are chosen only to have settings that are as similar as possible to those in your Python code, so that the results can be compared with your code run with `scheme = 'FOU_CD'` and `linSol_pp = 'GS'`. They are not recommendations: in your code, hybrid and TDMA are the default.
+- The hybrid scheme and TDMA are not available in OpenFOAM. OpenFOAM has many other, and better, schemes and linear solvers. The OpenFOAM cases therefore use the upwind scheme and Gauss-Seidel. These are chosen only to have settings that are as similar as possible to those in your Python code, so that the results can be compared with your code run with `scheme = 'FOU_CD'` and `linSol_pp = 'GS'`. They are not recommendations: in your code, hybrid and TDMA are the default.
 - OpenFOAM solves an equation for the pressure itself, not for a pressure correction p'. The face fluxes are computed with OpenFOAM's own form of the Rhie & Chow interpolation. The converged solution is the same kind of solution, but the convergence history differs.
 
 
@@ -66,6 +66,8 @@ In the next sections, you create or replace the files of the case one at a time.
 
 ## 3. Mesh
 
+The commands below assume that the course project is cloned to `~/MTF073_CFD_Tasks`. If you have not done so yet, do it as described in [README.md](README.md#get-the-files).
+
 Convert the coarse mesh of case 11 with the script `npzToFoam.py` of the course project:
 ```sh
 ~/MTF073_CFD_Tasks/Task_3_OpenFOAM/npzToFoam.py 11 coarse .
@@ -74,7 +76,7 @@ checkMesh
 `npzToFoam.py` writes the mesh in `constant/polyMesh`. `checkMesh` should end with `Mesh OK.`
 
 - **Patches.** As required in the task, the inlet and the outlets are set by their positions (Fig. 1 of the Task 2 description), not from the velocity field of Task 2. The boundary faces are put in the patches `inlet` (inlet D), `outlet` (outlets B and C), and the walls `south` (y = 0), `east` (x = L), `north` (y = H) and `west` (x = 0). See the patches and their number of faces in `constant/polyMesh/boundary`.
-- **Cells and nodes.** As in Task 2, the cells are the control volumes of the course code, and the mesh is 1 m thick in z, with the front and back faces in the patch `frontAndBack` of type `empty`.
+- **Cells and nodes.** As in Task 2, the cells are the control volumes of the course code, and the mesh is 0.1 m thick in z, with the front and back faces in the patch `frontAndBack` of type `empty`.
 
 
 ## 4. Velocity and pressure: initial values and boundary conditions
@@ -373,6 +375,8 @@ FoamFile { version 2.0; format ascii; class dictionary; object controlDict; }
 
 application     simpleFoam;
 
+thickness       0.1;            // mesh thickness in z
+
 startFrom       startTime;
 startTime       0;
 stopAt          endTime;
@@ -403,6 +407,7 @@ functions
         operation       sum;
         fields          (phi);
         writeFields     false;
+        scaleFactor     #eval{1/$thickness};   // per unit depth
     }
     flowOutlet      { $flowInlet; name outlet; }
     centreline
@@ -420,13 +425,14 @@ functions
             {
                 type    face;
                 axis    x;
-                start   (0 1 0.5);
-                end     (3 1 0.5);
+                start   (0 1 #eval{0.5*$thickness});
+                end     (3 1 #eval{0.5*$thickness});
             }
         }
     }
 }
 ```
+- **`thickness`** is the mesh thickness in z. As in Task 1, `#eval{0.5*$thickness}` puts the centreline in the middle of the mesh in z, and `scaleFactor #eval{1/$thickness}` divides the flow rates by the thickness, to get them per unit depth.
 - **Iterations.** `deltaT 1` and `endTime 5000` give at most 5000 SIMPLE iterations. The results are written at the end, either when `courseResiduals` stops the run or after the last iteration.
 - **`functions`**, executed after each iteration:
   - `#include "courseResiduals"` includes the file of Section 8.
@@ -469,7 +475,7 @@ Check the convergence:
 ```sh
 grep "courseResiduals:" log.simpleFoam
 ```
-The first line gives the normalization factors, `F_uv = 0.2556` and `F_c = 0.2`. F_c is the inflow, 0.2 m²/s, since the only fluxes before the first iteration are those through the inlet. All residuals should go below 0.001 after 240 iterations, and the last time directory is then written. The continuity residual converges slowest. To run the case again, first remove all results with `./Allclean`.
+The first line gives the normalization factors, `F_uv = 0.02556` and `F_c = 0.02`. F_c is the inflow, 0.02 m³/s through the 0.1 m thick mesh, since the only fluxes before the first iteration are those through the inlet. All residuals should go below 0.001 after 240 iterations, and the last time directory is then written. The continuity residual converges slowest. To run the case again, first remove all results with `./Allclean`.
 
 Also have a look at the lines of the linear solvers, e.g. `grep "Solving for p" log.simpleFoam | tail -1`. `No Iterations 60` is the number of sweeps.
 
@@ -511,12 +517,12 @@ rm -r constant/polyMesh
 ```
 Use `fine` instead of `coarse` for the fine mesh. `npzToFoam.py` puts the inlet and outlets of the case in the patches `inlet` and `outlet`. Change the following, and run `./Allrun`:
 
-| Case (same flow as) | Inlet velocity in `0.orig/U` | `mu` in `constant/transportProperties` | Line in `centreline` in `system/controlDict` |
+| Case (same flow as) | Inlet velocity in `0.orig/U` | `mu` in `constant/transportProperties` | x of `end` of `centreline` in `system/controlDict` |
 |---|---|---|---|
-| 1 (1–5) | `uniform (1 0 0)` (inlet A, west) | 0.002 | from `(0 1 0.5)` to `(2 1 0.5)` |
-| 6 (6–10) | `uniform (1 0 0)` (inlet A, west) | 0.001 | from `(0 1 0.5)` to `(3 1 0.5)` |
-| 11 (11–20) | `uniform (0 -1 0)` (inlet D, north) | 0.003 | from `(0 1 0.5)` to `(3 1 0.5)` |
-| 21 (21–25) | `uniform (0 -1 0)` (inlet D, north) | 0.003 | from `(0 1 0.5)` to `(3 1 0.5)` |
+| 1 (1–5) | `uniform (1 0 0)` (inlet A, west) | 0.002 | 2 |
+| 6 (6–10) | `uniform (1 0 0)` (inlet A, west) | 0.001 | 3 |
+| 11 (11–20) | `uniform (0 -1 0)` (inlet D, north) | 0.003 | 3 |
+| 21 (21–25) | `uniform (0 -1 0)` (inlet D, north) | 0.003 | 3 |
 
 Case 1 has L = 2, the others L = 3. All have H = 2. The cases need between 240 and 1000 iterations on the coarse mesh.
 

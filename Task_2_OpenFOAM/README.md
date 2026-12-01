@@ -71,8 +71,8 @@ results, and covers the validation, the mesh study and the time evolution. With
 The boundary faces are put in patches according to the velocity in the boundary nodes:
 `inlet` (velocity into the domain), `outlet` (velocity out of the domain), and the walls
 `south` (y = 0), `east` (x = L), `north` (y = H) and `west` (x = 0), plus `frontAndBack`
-(`empty`, which makes the case 2D). The mesh is 1 m thick, so all heat rates are per
-unit depth.
+(`empty`, which makes the case 2D). The mesh is 0.1 m thick, as in Task 1.
+All heat rates are divided by the thickness, so they are per unit depth.
 
 ## Generated files
 

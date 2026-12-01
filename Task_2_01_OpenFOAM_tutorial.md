@@ -1,6 +1,6 @@
 # Setting up a Task 2 case in OpenFOAM
 
-This tutorial shows, step by step, how to set up, run and post-process a 2D convection-diffusion case like those of Task 2 in OpenFOAM: steady, unsteady, and with the upwind and central schemes. Everything is done with OpenFOAM dictionaries, utilities and function objects.
+This tutorial shows, step by step, how to set up, run and post-process a 2D convection-diffusion case like those of Task 2 in OpenFOAM: steady, unsteady, and with the upwind and central schemes. The hybrid scheme is not used, since it is not available in OpenFOAM. OpenFOAM has many other, and better, schemes. Everything is done with OpenFOAM dictionaries, utilities and function objects.
 
 You are assumed to have done [Task_1_01_OpenFOAM_tutorial.md](Task_1_01_OpenFOAM_tutorial.md). Things that are explained there are not explained again.
 
@@ -66,8 +66,8 @@ for a scalar that is transported by a given velocity field U. `phi` is the volum
 If you are interested, the top-level code of `scalarTransportFoam` is in `$FOAM_SOLVERS/basic/scalarTransportFoam/scalarTransportFoam.C`. The equation is written there as `fvm::ddt(T) + fvm::div(phi, T) - fvm::laplacian(DT, T) == fvOptions(T)`.
 
 **Differences from your Python code.**
-- The hybrid scheme is not available in OpenFOAM. The upwind and central schemes are.
-- TDMA is not available in OpenFOAM. Gauss-Seidel is.
+- The hybrid scheme is not available in OpenFOAM. The upwind and central schemes are, and many other, and better, schemes.
+- TDMA is not available in OpenFOAM. Gauss-Seidel is, and many other, and better, linear solvers.
 
 
 ## 2. Create the case
@@ -87,6 +87,7 @@ The mesh and the velocity field are those of the course Python code. They are co
 ```sh
 sudo apt install -y python3-numpy
 ```
+The commands below assume that the course project is cloned to `~/MTF073_CFD_Tasks`. If you have not done so yet, do it as described in [README.md](README.md#get-the-files).
 Convert the coarse mesh and the velocity field of case 16:
 ```sh
 ~/MTF073_CFD_Tasks/Task_2_OpenFOAM/npzToFoam.py 16 coarse .
@@ -95,7 +96,7 @@ checkMesh
 `npzToFoam.py` writes the mesh in `constant/polyMesh`, and the velocity in `0.orig/U`. `checkMesh` should end with `Mesh OK.`
 
 - **Cells and nodes.** The cells are the control volumes of the course code. OpenFOAM stores the temperature in the cell centres, which are the nodes of the course code. The boundary face centres are the boundary nodes.
-- **2D.** The mesh is one cell thick in z (1 m), with the front and back faces in the patch `frontAndBack` of type `empty`.
+- **2D.** The mesh is one cell thick in z (0.1 m, as in Task 1), with the front and back faces in the patch `frontAndBack` of type `empty`.
 - **Velocity.** `0.orig/U` contains the given velocity in the cell centres (the internal nodes), and at the boundary faces (the boundary nodes). Have a look at the beginning of the file with `head -30 0.orig/U`.
 - **Patches.** The boundary faces are put in patches according to the velocity in the boundary nodes, as in the course code: `inlet` (velocity into the domain), `outlet` (velocity out of the domain), and the walls `south` (y = 0), `east` (x = L), `north` (y = H) and `west` (x = 0), where the velocity is zero. See the patches and their number of faces in `constant/polyMesh/boundary`.
 
@@ -154,6 +155,7 @@ FoamFile { version 2.0; format ascii; class dictionary; object transportProperti
 
 rho             1;
 k               1;
+thickness       0.1;            // mesh thickness in z
 cp              200;
 
 DT              #eval{ $k/($rho*$cp) };
@@ -334,6 +336,7 @@ application     scalarTransportFoam;
 rho             1;
 cp              200;
 k               1;
+thickness       0.1;            // mesh thickness in z
 
 startFrom       startTime;
 startTime       0;
@@ -362,10 +365,10 @@ functions
         interpolationScheme cellPoint;
         probeLocations
         (
-            (0.3 0.2 0.5)
-            (2.7 0.2 0.5)
-            (0.3 1.8 0.5)
-            (2.7 1.8 0.5)
+            (0.3 0.2 #eval{0.5*$thickness})
+            (2.7 0.2 #eval{0.5*$thickness})
+            (0.3 1.8 #eval{0.5*$thickness})
+            (2.7 1.8 #eval{0.5*$thickness})
         );
     }
     TminMax
@@ -397,7 +400,7 @@ functions
         operation       areaNormalIntegrate;
         fields          (gradT);
         writeFields     false;
-        scaleFactor     $k;
+        scaleFactor     #eval{$k/$thickness};   // per unit depth
     }
     diffusionEast   { $diffusionSouth; name east;  }
     diffusionNorth  { $diffusionSouth; name north; }
@@ -414,16 +417,16 @@ functions
         weightField     phi;
         fields          (T);
         writeFields     false;
-        scaleFactor     #eval{ -$rho*$cp };
+        scaleFactor     #eval{-$rho*$cp/$thickness};   // per unit depth
     }
     convectionOutlet { $convectionInlet; name outlet; }
 }
 ```
-- **`rho`**, **`cp`** and **`k`** are used below as `$rho`, `$cp` and `$k`, to compute heat rates in W.
+- **`rho`**, **`cp`** and **`k`** are used below as `$rho`, `$cp` and `$k`, to compute heat rates. **`thickness`** is the mesh thickness in z. As in Task 1, `#eval{0.5*$thickness}` puts the monitoring points in the middle of the mesh in z, and the heat rates are divided by the thickness, to get them per unit depth (W/m).
 - **Iterations.** `deltaT 1` and `endTime 10000` give at most 10000 iterations. The results are written at the end, either when `courseResidual` stops the run or after the last iteration.
 - **`functions`** are function objects, which are executed after each iteration:
   - `#include "courseResidual"` includes the file of Section 8.
-  - `probes` writes the temperature at the monitoring points after each iteration. `interpolationScheme cellPoint` interpolates it from the surrounding cell centres and boundary faces. The points are in the middle of the mesh in z (z = 0.5).
+  - `probes` writes the temperature at the monitoring points after each iteration. `interpolationScheme cellPoint` interpolates it from the surrounding cell centres and boundary faces. The points are in the middle of the mesh in z.
   - The others are only executed at the end (`executeControl writeTime`):
     - `TminMax` gives the minimum and maximum temperature, including the boundary values.
     - `gradT` computes ∇T.
@@ -482,7 +485,7 @@ You should get approximately:
     weightedSum(inlet) of T = 400
     weightedSum(outlet) of T = -260
 ```
-The values are in W/m (per unit depth, since the mesh is 1 m thick). The west wall gets q_in = 100 W/m² over its 1.85 m (the outlet at B takes the rest of the side). The heat rates do not sum up to zero, but to about 20 W/m. The reason is that the face fluxes, from a linear interpolation of the given velocity, do not fulfil continuity. The continuity error is removed from the discretized equation (`bounded`, Section 6), and therefore acts as a heat source.
+The values are in W/m (per unit depth). The west wall gets q_in = 100 W/m² over its 1.85 m (the outlet at B takes the rest of the side). The heat rates do not sum up to zero, but to about 20 W/m. The reason is that the face fluxes, from a linear interpolation of the given velocity, do not fulfil continuity. The continuity error is removed from the discretized equation (`bounded`, Section 6), and therefore acts as a heat source.
 
 **Files.** All results are written to `postProcessing/`:
 
@@ -541,7 +544,7 @@ Run the case with `./Allrun`.
 - **Convergence in each time step.** As in the course code, each time step is iterated until ε < `resTol`. Here, this is done by the linear solver: it does blocks of `nSweeps` = 2 sweeps (i.e. `nLinSolIter` = 1) until its residual is below `tolerance`. With `norm none`, its residual is Σ|a_P T_P − (Σ a_nb T_nb + S_u)|, so the tolerance must be `resTol`·F. F is only known when the simulation starts, so `courseResidual` sets the tolerance in `codeRead`, when it has computed F (the lines after `// Unsteady` in Section 8). The value 0 in the file is replaced.
 - **Check it.** In the log, each time step has a line like
   ```
-  smoothSolver:  Solving for T, Initial residual = 3.62014418453, Final residual = 0.00290692, No Iterations 64
+  smoothSolver:  Solving for T, Initial residual = 0.362014418453, Final residual = 0.000290692, No Iterations 64
   ```
   `Initial residual` of the first time step is F, `Final residual` is below 0.001·F, and `No Iterations` is the number of sweeps. `courseResidual: epsilon` after the time step is below 0.001.
 - **Time evolution.** Plot the probe values in `postProcessing/probes/0/T` against time. At t = 100 s they are 10.8, 7.0, 37.6 and 7.7. The steady values (Section 10) are 11.8, 7.6, 40.3 and 9.1, so the solution is not yet steady.

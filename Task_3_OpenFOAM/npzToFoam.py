@@ -30,7 +30,7 @@ import zipfile
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_THICKNESS = 1.0
+DEFAULT_THICKNESS = 0.1
 PATCH_ORDER = ('inlet', 'outlet', 'south', 'east', 'north', 'west')
 
 
