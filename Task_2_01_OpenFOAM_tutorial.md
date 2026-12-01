@@ -578,8 +578,8 @@ The central scheme also diverges in the steady case, since it diverges already w
 
 Copy the tutorial case and remove the results and the mesh in the copy, here for case 5:
 ```sh
-cp -r $FOAM_RUN/Task2 $FOAM_RUN/Case_05
-cd $FOAM_RUN/Case_05
+cp -r $FOAM_RUN/Task2 $FOAM_RUN/Task2_Case_05
+cd $FOAM_RUN/Task2_Case_05
 ./Allclean
 rm -r constant/polyMesh 0.orig/U
 ~/MTF073_CFD_Tasks/Task_2_OpenFOAM/npzToFoam.py 5 coarse .

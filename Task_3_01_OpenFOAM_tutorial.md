@@ -509,8 +509,8 @@ Open `Task3.foam` in ParaView, as in [02_Install_ParaView_Windows.md](02_Install
 
 Copy the tutorial case and remove the results and the mesh in the copy, here for case 1:
 ```sh
-cp -r $FOAM_RUN/Task3 $FOAM_RUN/Case_01
-cd $FOAM_RUN/Case_01
+cp -r $FOAM_RUN/Task3 $FOAM_RUN/Task3_Case_01
+cd $FOAM_RUN/Task3_Case_01
 ./Allclean
 rm -r constant/polyMesh
 ~/MTF073_CFD_Tasks/Task_3_OpenFOAM/npzToFoam.py 1 coarse .
