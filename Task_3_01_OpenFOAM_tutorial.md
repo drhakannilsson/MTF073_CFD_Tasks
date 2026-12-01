@@ -200,7 +200,7 @@ snGradSchemes
 ```
 - **`steadyState`**: each "time step" is one SIMPLE iteration.
 - **`Gauss linear`** for the gradient: the pressure gradient in the momentum equations uses linearly interpolated face values of the pressure, as in the course code.
-- **`bounded Gauss upwind`**: the upwind scheme for convection. `bounded` removes the continuity error from the central coefficient a_P, as in the course code.
+- **`bounded Gauss upwind`**: the upwind scheme for convection. `bounded` removes the continuity error from the central coefficient a_P. With ΔF = F_e − F_w + F_n − F_s, a_P = Σ a_nb + ΔF without `bounded`. `bounded` subtracts ΔF·u_P (and ΔF·v_P), which gives a_P = Σ a_nb, as in the course code.
 - **`div((nuEff*dev2(T(grad(U)))))`** is a part of the laminar viscous stress that the course equations do not have. It is zero for a velocity field that fulfils continuity.
 - **`Gauss linear orthogonal`**: diffusion with the face gradient (T_N − T_P)/|d|, as in Tasks 1 and 2.
 

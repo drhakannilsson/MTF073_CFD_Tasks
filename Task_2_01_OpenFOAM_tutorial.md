@@ -155,7 +155,6 @@ FoamFile { version 2.0; format ascii; class dictionary; object transportProperti
 
 rho             1;
 k               1;
-thickness       0.1;            // mesh thickness in z
 cp              200;
 
 DT              #eval{ $k/($rho*$cp) };
@@ -198,7 +197,7 @@ snGradSchemes
 ```
 - **`steadyState`** switches off the time derivative `ddt(T)`. Each "time step" is then one iteration.
 - **`Gauss upwind`** is the upwind scheme for the convection term `div(phi,T)`.
-- **`bounded`** removes the continuity error from the discretized equation, as required in the task. The velocity field was computed with a SIMPLE-type code, as in Task 3, where the face fluxes are computed with Rhie & Chow interpolation and corrected with the pressure correction. Face fluxes from a linear interpolation of the velocity in the nodes do not fulfil continuity, so the sum of the face fluxes of a cell, F_e − F_w + F_n − F_s, is not zero. `bounded` subtracts it times T_P, which makes a_P = Σ a_nb, as in the course code.
+- **`bounded`** ignores the continuity error, as in the course code. Without `bounded`, a_P = Σ a_nb + ΔF, where ΔF = F_e − F_w + F_n − F_s is the net face flux out of the cell, i.e. its continuity error. `bounded` subtracts ΔF·T_P, which gives a_P = Σ a_nb. The continuity error is due to the linear interpolation of the given velocity to the faces (`interpolationSchemes`, below), which does not give face fluxes that fulfil continuity. The velocity field was computed with a SIMPLE-type code, as in Task 3, where the face fluxes fulfil continuity since they are computed with Rhie & Chow interpolation and corrected with the pressure correction. Those face fluxes are not available here.
 - **`Gauss linear orthogonal`** gives the diffusion term with the face gradient (T_N − T_P)/|d|, as in Task 1.
 - **`interpolationSchemes`** interpolates the velocity linearly to the faces, using the distances to the two cell centres. This gives the face fluxes `phi`, as in the course code.
 
@@ -485,7 +484,7 @@ You should get approximately:
     weightedSum(inlet) of T = 400
     weightedSum(outlet) of T = -260
 ```
-The values are in W/m (per unit depth). The west wall gets q_in = 100 W/m² over its 1.85 m (the outlet at B takes the rest of the side). The heat rates do not sum up to zero, but to about 20 W/m. The reason is that the face fluxes, from a linear interpolation of the given velocity, do not fulfil continuity. The continuity error is removed from the discretized equation (`bounded`, Section 6), and therefore acts as a heat source.
+The values are in W/m (per unit depth). The west wall gets q_in = 100 W/m² over its 1.85 m (the outlet at B takes the rest of the side). The heat rates do not sum up to zero, but to about 20 W/m. The reason is the continuity error of the linearly interpolated face fluxes, which `bounded` ignores, as in the course code (Section 6). It therefore acts as a heat source.
 
 **Files.** All results are written to `postProcessing/`:
 
@@ -548,7 +547,7 @@ Run the case with `./Allrun`.
   ```
   `Initial residual` of the first time step is F, `Final residual` is below 0.001·F, and `No Iterations` is the number of sweeps. `courseResidual: epsilon` after the time step is below 0.001.
 - **Time evolution.** Plot the probe values in `postProcessing/probes/0/T` against time. At t = 100 s they are 10.8, 7.0, 37.6 and 7.7. The steady values (Section 10) are 11.8, 7.6, 40.3 and 9.1, so the solution is not yet steady.
-- **ParaView.** The results are written every 10 s. Use the play buttons to see how the temperature develops.
+- **ParaView.** `./Allclean` removed `Task2.foam` in the copy. Create a new one with `touch Task2_unsteady.foam`, and open it in ParaView. The results are written every 10 s. Use the play buttons to see how the temperature develops.
 
 
 ## 13. Central scheme
@@ -570,9 +569,9 @@ The central scheme gives a_E = D_e − f_x,e F_e, which is negative where the ce
 deltaT          0.2;
 writeInterval   50;
 ```
-and run again (`./Allclean` and `./Allrun`). Now it converges in each time step. Compare the probe values at t = 100 s with those of the upwind scheme. Other cases need a smaller time step. Δt = 0.05 s works for all 25 cases on the coarse mesh.
+and run again (`./Allclean` and `./Allrun`). Check ε again with `grep epsilon log.scalarTransportFoam`. Now it converges in each time step. Compare the probe values at t = 100 s with those of the upwind scheme. Other cases need a smaller time step. Δt = 0.05 s works for all 25 cases on the coarse mesh.
 
-Also try the central scheme in the steady case. It diverges, since there is no time term.
+The central scheme also diverges in the steady case, since it diverges already with Δt = 1 s, and the steady case corresponds to a very long time step. In the course, the equation is discretized for an unsteady case, and the steady case is obtained with a very long time step. The time term then adds a_P^0 = ρΔV/Δt to a_P, and a_P^0 T_P^0 to the source, where T_P^0 is the value of the previous time step. A very long time step makes a_P^0 negligible, which brings the discretization back to the steady one. The equation system then also loses the stabilizing effect of the time term. The time term acts as a kind of under-relaxation: as for an under-relaxed equation, a_P is increased and the old value of T_P is added to the source, which limits how much T_P can change in each time step. In OpenFOAM, `steadyState` corresponds to an infinitely long time step.
 
 
 ## 14. Set up your own case
